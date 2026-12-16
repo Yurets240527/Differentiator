@@ -13,38 +13,44 @@
 #define _SIN(l)   NewExpr(OP, SIN, (l), NULL)
 #define _COS(l)   NewExpr(OP, COS, (l), NULL)
 
-#define _DL Diff(node->left)
-#define _DR Diff(node->right)
+#define _DL Diff(node->left, var)
+#define _DR Diff(node->right, var)
 
 #define _CL node->left
 #define _CR node->right
 
 static Node_t* CopyTree(const Node_t* n);
 
-Node_t* Diff(const Node_t* node)
+Node_t* Diff(const Node_t* node, Vars var)
 {
+    if (!node) return NULL;
+
     switch (node->type)
     {
         case NUM: return NewExpr(NUM, 0, NULL, NULL);
 
-        case VAR: return _NUM(1);
+        case VAR:
+            if (node->data.var == var)
+                return NewExpr(NUM, 1, NULL, NULL);
+            else
+                return NewExpr(NUM, 0, NULL, NULL);
 
         case OP:
             switch (node->data.op)
             {
-                case ADD: return _ADD(Diff(_CL), Diff(_CR));
-                case SUB: return _SUB(Diff(_CL), Diff(_CR));
+                case ADD: return _ADD(_DL, _DR);
+                case SUB: return _SUB(_DL, _DR);
 
-                case MUL: return _ADD(_MUL(Diff(_CL), CopyTree(_CR)),
-                                      _MUL(CopyTree(_CL), Diff(_CR)));
+                case MUL: return _ADD(_MUL(_DL, CopyTree(_CR)),
+                                      _MUL(CopyTree(_CL), _DR));
 
-                case DIV: return _DIV(_SUB(_MUL(Diff(_CL), CopyTree(_CR)),
-                                           _MUL(CopyTree(_CL), Diff(_CR))),
+                case DIV: return _DIV(_SUB(_MUL(_DL, CopyTree(_CR)),
+                                           _MUL(CopyTree(_CL), _DR)),
                                       _MUL(CopyTree(_CR), CopyTree(_CR)));
 
-                case SIN: return _MUL(_COS(CopyTree(_CL)), Diff(_CL));
-                case COS: return _MUL(_NUM(-1), _MUL(_SIN(CopyTree(_CL)), Diff(_CL)));
-                
+                case SIN: return _MUL(_COS(CopyTree(_CL)), _DL);
+                case COS: return _MUL(_NUM(-1), _MUL(_SIN(CopyTree(_CL)), _DL));
+
                 default:  fprintf(stderr, "Diff: unknown op\n"); exit(1);
             }
 

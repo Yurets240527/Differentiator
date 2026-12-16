@@ -12,7 +12,7 @@ int main(int argc, char*argv[])
 
     Print(t.root); printf("\n");
 
-    Node_t* dif = Diff(t.root);
+    Node_t* dif = Diff(t.root, NewVar("iks"));
     TreeDumpTexFormula(dif, "Diff.tex");
 
     dif = Simplify(dif);
@@ -25,5 +25,8 @@ int main(int argc, char*argv[])
 
     TreeFree(dif);
     TreeDtor(&t);
+    VarTableFree();
+
     return 0;
+
 }

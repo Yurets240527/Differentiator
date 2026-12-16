@@ -9,13 +9,26 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+typedef int Vars;
+
 typedef const char* Elem_t;
 #define TREE_FMT "%s"
 
 #define LEFT false
 #define RIGHT true
 
+#define VAR_NONE -1
+
 #define MAXLEN 128
+#define MAX_VARS 256
+
+struct  VarTable
+{
+    char* names[MAX_VARS];
+    int   count;
+};
+
+VarTable My_vars = {};
 
 enum Types
 {
@@ -35,12 +48,6 @@ enum Operations
     COS = 6,
 };
 
-enum Vars
-{
-    VAR_NONE = 0,
-    X = 1,
-    Y = 2,
-};
 
 struct OpInfo
 {
@@ -74,20 +81,6 @@ union value
     Vars var;
 };
 
-struct VarInfo
-{
-    const char* text;
-    Vars        code;
-
-};
-
-static const VarInfo Variables[] =
-{
-    { "x", X },
-    { "y", Y },
-};
-
-#define VARS_COUNT (sizeof(Variables) / sizeof(Variables[0]))
 
 struct Node_t
 {
@@ -126,7 +119,7 @@ Operations  OpFromStr(const char* s);
 const char* OpToStr(Operations op);
 
 Vars        VarFromStr(const char* s);
-const char* VarToStr(Vars v);
+const char* VarToStr(Vars v         );
 
 
 Node_t* NewNode(Types type, double arg, Node_t* parent, bool dir)
@@ -139,7 +132,7 @@ Node_t* NewNode(Types type, double arg, Node_t* parent, bool dir)
 
     switch (type)
     {
-        case NUM: n->data.num = arg;            break;
+        case NUM: n->data.num = arg;             break;
         case OP:  n->data.op  = (Operations)arg; break;
         case VAR: n->data.var = (Vars)arg;       break;
         default:
@@ -378,22 +371,41 @@ Vars VarFromStr(const char* s)
 {
     if (!s) return VAR_NONE;
 
-    for (size_t i = 0; i < VARS_COUNT; ++i)
-        if (strcmp(s, Variables[i].text) == 0)
-            return Variables[i].code;
-
+    for (int i = 0; i < My_vars.count; ++i)
+        if (strcmp(My_vars.names[i], s) == 0)
+            return i;
     return VAR_NONE;
 }
 
 const char* VarToStr(Vars v)
 {
-    for (size_t i = 0; i < VARS_COUNT; ++i)
-        if (Variables[i].code == v)
-            return Variables[i].text;
-
-    return "?";
+    if (v < 0 || v >= My_vars.count) return "?";
+    return My_vars.names[v];
 }
 
+Vars NewVar(const char* s)
+{
+    Vars v = VarFromStr(s);
+    if (v != VAR_NONE) return v;
 
+    if (My_vars.count >= MAX_VARS)
+    {
+        fprintf(stderr, "VarAdd: too many variables\n");
+        exit(1);
+    }
+
+    My_vars.names[My_vars.count] = (char*)malloc(strlen(s) + 1);
+    if (!My_vars.names[My_vars.count]) { fprintf(stderr, "malloc\n"); exit(1); }
+
+    strcpy(My_vars.names[My_vars.count], s);
+    return My_vars.count++;
+}
+
+void VarTableFree(void)
+{
+    for (int i = 0; i < My_vars.count; ++i)
+        free(My_vars.names[i]);
+    My_vars.count = 0;
+}
 
 #endif

@@ -172,12 +172,7 @@ Node_t* GetP()
             return NewExpr(OP, op, arg, NULL);
         }
 
-        Vars v = VarFromStr(buf);
-        if (v == VAR_NONE)
-        {
-            fprintf(stderr, "Parse error: unknown identifier '%s'\n", buf);
-            return NULL;
-        }
+        Vars v = NewVar(buf);
         return NewExpr(VAR, v, NULL, NULL);
     }
 
